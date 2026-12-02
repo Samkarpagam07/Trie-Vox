@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TrieVox — Voice Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#07090f;--card:#0f1420;--card2:#141928;--accent:#00e5ff;--accent2:#7c6ef5;--green:#00e096;--red:#ff4d6d;--text:#dde3f5;--muted:#4a5270;--border:rgba(255,255,255,0.07);}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+.orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:0.12;pointer-events:none;z-index:0;}
+.o1{width:600px;height:600px;background:#00e5ff;top:-200px;left:-150px;}
+.o2{width:400px;height:400px;background:#7c6ef5;bottom:-100px;right:-100px;}
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+header{display:flex;align-items:center;justify-content:space-between;padding:1rem 0 2rem;border-bottom:1px solid var(--border);margin-bottom:2rem;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-box{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-name{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.logo-name span{color:var(--accent);}
+.hbadge{font-family:'Space Mono',monospace;font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);color:var(--muted);}
+.hbadge.on{border-color:var(--green);color:var(--green);}
+.mic-area{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2.5rem 1.5rem;display:flex;flex-direction:column;align-items:center;margin-bottom:1.5rem;position:relative;overflow:hidden;}
+.mic-area::after{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+.rings{position:relative;width:130px;height:130px;margin-bottom:1.2rem;}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(0,229,255,0.18);top:50%;left:50%;transform:translate(-50%,-50%);animation:rpulse 3s ease-in-out infinite;}
+.r1{width:130px;height:130px;}.r2{width:100px;height:100px;animation-delay:0.5s;}.r3{width:70px;height:70px;animation-delay:1s;}
+@keyframes rpulse{0%,100%{opacity:0.3;transform:translate(-50%,-50%) scale(1);}50%{opacity:0.8;transform:translate(-50%,-50%) scale(1.06);}}
+.ring.lit{border-color:rgba(0,229,255,0.6);animation:rpulse-lit 0.9s ease-in-out infinite;}
+@keyframes rpulse-lit{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1);}50%{opacity:0.4;transform:translate(-50%,-50%) scale(1.14);}}
+.mic-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(0,229,255,0.25);transition:all 0.2s;z-index:2;}
+.mic-btn:hover{transform:translate(-50%,-50%) scale(1.1);}
+.mic-btn.active{background:linear-gradient(135deg,var(--red),#ff8c42);box-shadow:0 0 40px rgba(255,77,109,0.4);}
+.wave{display:flex;align-items:center;gap:3px;height:30px;margin-bottom:1rem;}
+.wb{width:3px;border-radius:2px;background:var(--accent);opacity:0.2;height:4px;transition:height 0.08s;}
+.wb.go{opacity:1;animation:wgo 0.7s ease-in-out infinite;}
+@keyframes wgo{0%,100%{height:3px;}50%{height:26px;}}
+.status{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);margin-bottom:1.2rem;}
+.status.on{color:var(--accent);}
+.live-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);min-height:36px;width:100%;margin-bottom:1rem;text-align:center;}
+.irow{display:flex;gap:8px;width:100%;}
+.qinput{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:13px;outline:none;transition:border-color 0.2s;}
+.qinput:focus{border-color:var(--accent);}
+.qinput::placeholder{color:var(--muted);}
+.sbtn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;transition:opacity 0.2s;}
+.sbtn:hover{opacity:0.8;}
+.qcmds{display:flex;flex-wrap:wrap;gap:7px;margin-top:1rem;}
+.qc{font-family:'Space Mono',monospace;font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card2);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.qc:hover{border-color:var(--accent);color:var(--accent);}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+@media(max-width:640px){.grid{grid-template-columns:1fr;}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.2rem;}
+.clabel{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:.8rem;}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;margin-bottom:.8rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.msg{display:flex;flex-direction:column;gap:3px;animation:min 0.2s ease;}
+@keyframes min{from{opacity:0;transform:translateY(6px)}to{opacity:1;}}
+.mlabel{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.mbubble{padding:9px 13px;border-radius:10px;font-size:13px;line-height:1.5;max-width:88%;}
+.mbubble.u{background:var(--card2);border:1px solid var(--border);align-self:flex-end;border-bottom-right-radius:3px;}
+.mbubble.a{background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.15);align-self:flex-start;border-bottom-left-radius:3px;color:var(--accent);}
+.action-box{background:rgba(0,224,150,0.07);border:1px solid rgba(0,224,150,0.2);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--green);margin-top:6px;display:none;}
+.action-box.show{display:block;}
+.ntags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.ntag{font-size:11px;font-family:'Space Mono',monospace;padding:3px 9px;border-radius:4px;}
+.ni{background:rgba(124,110,245,0.15);color:#a89cf5;border:1px solid rgba(124,110,245,0.3);}
+.ne{background:rgba(255,196,35,0.1);color:#ffc423;border:1px solid rgba(255,196,35,0.2);}
+.nl{background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.2);}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sbox{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;}
+.snum{font-size:20px;font-weight:800;color:var(--accent);font-family:'Space Mono',monospace;}
+.sdesc{font-size:11px;color:var(--muted);margin-top:2px;}
+#tc{width:100%;border-radius:8px;background:var(--card2);display:block;}
+.suggs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.sc{font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:var(--card2);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.sc:hover,.sc.hit{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,0.05);}
+.lrow{display:flex;flex-wrap:wrap;gap:7px;}
+.lp{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.lp.on{border-color:var(--accent2);color:#a89cf5;background:rgba(124,110,245,0.1);}
+footer{margin-top:2.5rem;padding-top:1.2rem;border-top:1px solid var(--border);font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+<div class="o1 orb"></div><div class="o2 orb"></div>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-box">&#127908;</div>
+      <div class="logo-name">Trie<span>Vox</span></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="hbadge on" id="micStatus">MIC READY</div>
+      <div class="hbadge">TRIE DSA</div>
+      <div class="hbadge">INTENT RULES</div>
+    </div>
+  </header>
+
+  <div class="mic-area">
+    <div class="rings">
+      <div class="ring r1" id="r1"></div>
+      <div class="ring r2" id="r2"></div>
+      <div class="ring r3" id="r3"></div>
+      <button class="mic-btn" id="micBtn" onclick="toggleMic()">&#127908;</button>
+    </div>
+    <div class="wave" id="wave"></div>
+    <div class="status" id="statusTxt">Click the mic and SPEAK  —  or type below</div>
+    <div class="live-box" id="liveBox">Your speech will appear here...</div>
+    <div class="irow">
+      <input class="qinput" id="qinput" placeholder="Type: weather today / play music / call mom ..." onkeydown="if(event.key==='Enter')send()"/>
+      <button class="sbtn" onclick="send()">Send</button>
+    </div>
+    <div class="qcmds">
+      <span class="qc" onclick="fill('weather today')">weather today</span>
+      <span class="qc" onclick="fill('play music')">play music</span>
+      <span class="qc" onclick="fill('call mom')">call mom</span>
+      <span class="qc" onclick="fill('news today')">news today</span>
+      <span class="qc" onclick="fill('navigate home')">navigate home</span>
+      <span class="qc" onclick="fill('set timer 5 minutes')">set timer</span>
+      <span class="qc" onclick="fill('open youtube')">open youtube</span>
+      <span class="qc" onclick="fill('search dogs')">search dogs</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:1.2rem;">
+      <div class="card">
+        <div class="clabel">Conversation</div>
+        <div class="chat" id="chat">
+          <div class="msg">
+            <div class="mlabel">Assistant</div>
+            <div class="mbubble a">Hello! I am TrieVox. Click the mic and speak — or type a command. I will open real apps, play music on YouTube, show weather, navigate on Google Maps and more!</div>
+          </div>
+        </div>
+        <div class="action-box" id="actionBox"></div>
+      </div>
+      <div class="card">
+        <div class="clabel">Intent Analysis</div>
+        <div class="ntags" id="ntags">
+          <span class="ntag ni">intent: idle</span>
+          <span class="ntag ne">entity: none</span>
+          <span class="ntag nl">lang: en-US</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1.2rem;">
+      <div class="card">
+        <div class="clabel">Trie Structure (live)</div>
+        <canvas id="tc" width="320" height="200"></canvas>
+        <div style="margin-top:8px;">
+          <div class="clabel" style="margin-bottom:4px;">Prefix matches</div>
+          <div class="suggs" id="suggs"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="clabel">Performance</div>
+        <div class="sgrid">
+          <div class="sbox"><div class="snum" id="sq">0</div><div class="sdesc">Queries</div></div>
+          <div class="sbox"><div class="snum" id="sl">0ms</div><div class="sdesc">Avg latency</div></div>
+          <div class="sbox"><div class="snum" id="sn">0</div><div class="sdesc">Trie nodes</div></div>
+          <div class="sbox"><div class="snum" id="sa">0</div><div class="sdesc">Commands</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="clabel">Language</div>
+        <div class="lrow" id="langs">
+          <div class="lp on">English</div>
+          <div class="lp">Tamil</div>
+          <div class="lp">Hindi</div>
+          <div class="lp">French</div>
+          <div class="lp">Spanish</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>TrieVox · JavaScript Trie + rule-based intent detection · HTML/CSS/JS UI</div>
+    <div>Real Actions: YouTube · Maps · Google · News</div>
+  </footer>
+</div>
+
+<script>
+const waveEl=document.getElementById('wave');
+for(let i=0;i<26;i++){const b=document.createElement('div');b.className='wb';b.style.animationDelay=(i*0.06)+'s';waveEl.appendChild(b);}
+
+class TNode{constructor(){this.ch={};this.end=false;}}
+class Trie{
+  constructor(){this.root=new TNode();}
+  insert(w){let n=this.root;for(const c of w){if(!n.ch[c])n.ch[c]=new TNode();n=n.ch[c];}n.end=true;}
+  search(p){let n=this.root;for(const c of p){if(!n.ch[c])return[];n=n.ch[c];}const r=[];this._dfs(n,p,r);return r.slice(0,5);}
+  _dfs(n,s,r){if(n.end)r.push(s);for(const[c,ch]of Object.entries(n.ch))this._dfs(ch,s+c,r);}
+}
+const trie=new Trie();
+const cmds=["weather today","weather tomorrow","weather forecast","set timer","set alarm","set reminder","play music","play podcast","play next song","call mom","call dad","call john","news today","news sports","news technology","open settings","open camera","open youtube","open maps","what time is it","what day is it","turn off lights","turn on fan","turn up volume","send message","send email","navigate home","navigate to office","search"];
+cmds.forEach(c=>trie.insert(c));
+function countNodes(n){let c=1;for(const k in n.ch)c+=countNodes(n.ch[k]);return c;}
+document.getElementById('sn').textContent=countNodes(trie.root)-1;
+document.getElementById('sa').textContent=cmds.length;
+
+const cv=document.getElementById('tc'),cx=cv.getContext('2d');
+function drawTrie(hl=''){
+  const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);cx.fillStyle='#141928';cx.fillRect(0,0,W,H);
+  const keys=Object.keys(trie.root.ch).sort().slice(0,9);
+  const rx=W/2,ry=28;
+  cx.beginPath();cx.arc(rx,ry,11,0,Math.PI*2);cx.fillStyle='#1D9E75';cx.fill();
+  cx.fillStyle='#fff';cx.font='bold 8px monospace';cx.textAlign='center';cx.fillText('ROOT',rx,ry+3);
+  const step=W/(keys.length+1);
+  keys.forEach((ch,i)=>{
+    const x=step*(i+1),y=90,hi=hl.length>0&&ch===hl[0];
+    cx.beginPath();cx.moveTo(rx,ry+11);cx.lineTo(x,y-10);cx.strokeStyle=hi?'#00e5ff':'rgba(255,255,255,0.08)';cx.lineWidth=hi?2:1;cx.stroke();
+    cx.beginPath();cx.arc(x,y,10,0,Math.PI*2);cx.fillStyle=hi?'#00e5ff':'#1e2640';cx.fill();cx.strokeStyle=hi?'#00e5ff':'#3a4260';cx.lineWidth=1;cx.stroke();
+    cx.fillStyle=hi?'#000':'#dde3f5';cx.font='9px monospace';cx.fillText(ch,x,y+3);
+    const sk=Object.keys(trie.root.ch[ch].ch).sort().slice(0,3);
+    sk.forEach((c2,j)=>{
+      const x2=x-(sk.length-1)*14+j*28,y2=150,hi2=hi&&hl.length>1&&c2===hl[1];
+      cx.beginPath();cx.moveTo(x,y+10);cx.lineTo(x2,y2-8);cx.strokeStyle=hi2?'#00e5ff':'rgba(255,255,255,0.05)';cx.lineWidth=hi2?1.5:0.8;cx.stroke();
+      cx.beginPath();cx.arc(x2,y2,8,0,Math.PI*2);cx.fillStyle=hi2?'rgba(0,229,255,0.25)':'#0d1220';cx.fill();cx.strokeStyle=hi2?'#00e5ff':'#2a3050';cx.lineWidth=0.8;cx.stroke();
+      cx.fillStyle=hi2?'#00e5ff':'#4a5270';cx.font='8px monospace';cx.fillText(c2,x2,y2+3);
+    });
+  });
+  cx.fillStyle='#4a5270';cx.font='8px monospace';cx.textAlign='left';cx.fillText('Trie — top 2 levels',6,H-6);
+}
+drawTrie();
+
+// REAL ACTIONS
+const ACTIONS={
+  WEATHER:(e)=>{const l=e&&e!=='none'?e:'today';window.open('https://www.google.com/search?q=weather+'+encodeURIComponent(l),'_blank');return 'Opening real weather for "'+l+'" on Google!';},
+  PLAY:(e)=>{const q=e&&e!=='none'?e:'top hits 2024';window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank');return 'Opening YouTube to play "'+q+'"!';},
+  CALL:(e)=>{const w=e&&e!=='none'?e:'contact';window.open('https://www.google.com/search?q=call+'+encodeURIComponent(w),'_blank');return 'Looking up number for '+w+' on Google!';},
+  NEWS:(e)=>{const t=e&&e!=='none'?e:'top stories';window.open('https://news.google.com/search?q='+encodeURIComponent(t),'_blank');return 'Opening Google News for "'+t+'"!';},
+  NAVIGATE:(e)=>{const d=e&&e!=='none'?e:'home';window.open('https://www.google.com/maps/search/'+encodeURIComponent(d),'_blank');return 'Opening Google Maps to navigate to "'+d+'"!';},
+  SEARCH:(e)=>{const q=e&&e!=='none'?e:'latest news';window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');return 'Searching Google for "'+q+'"!';},
+  OPEN:(e)=>{const sites={youtube:'https://youtube.com',google:'https://google.com',maps:'https://maps.google.com',camera:'https://webcamtests.com',gmail:'https://mail.google.com',instagram:'https://instagram.com',whatsapp:'https://web.whatsapp.com'};const k=(e||'').toLowerCase();const url=sites[k]||('https://www.google.com/search?q='+encodeURIComponent(e));window.open(url,'_blank');return 'Opening '+e+'!';},
+  TIMER:(e)=>{const mt=e.toLowerCase().match(/(\d+)\s*(hour|hr|min|sec)?/);const m=mt?mt[1]:'5';const um={hr:'hour',hour:'hour',min:'minute',sec:'second'};const u=mt&&mt[2]?um[mt[2]]:'minute';const label=m+' '+u+(m==='1'?'':'s');window.open('https://www.google.com/search?q='+encodeURIComponent(label+' timer'),'_blank');return 'Starting '+label+' timer on Google!';},
+  ALARM:(e)=>{window.open('https://www.google.com/search?q=set+alarm+'+encodeURIComponent(e),'_blank');return 'Setting alarm for '+e+' on Google!';},
+  UNKNOWN:(raw)=>{window.open('https://www.google.com/search?q='+encodeURIComponent(raw),'_blank');return 'Searching Google for "'+raw+'"!';}
+};
+
+function getIntent(q){
+  const w=q.toLowerCase();
+  if(w.includes('weather')||w.includes('forecast'))return 'WEATHER';
+  if(w.includes('play')||w.includes('music')||w.includes('song')||w.includes('podcast'))return 'PLAY';
+  if(w.includes('call')||w.includes('dial')||w.includes('phone'))return 'CALL';
+  if(w.includes('news')||w.includes('headline'))return 'NEWS';
+  if(w.includes('navigate')||w.includes('direction')||w.includes('maps')||w.includes('go to'))return 'NAVIGATE';
+  if(w.includes('search')||w.includes('find')||w.includes('look up'))return 'SEARCH';
+  if(w.includes('open')||w.includes('launch'))return 'OPEN';
+  if(w.includes('timer')||w.includes('countdown'))return 'TIMER';
+  if(w.includes('alarm')||w.includes('reminder'))return 'ALARM';
+  return 'UNKNOWN';
+}
+
+function getEntity(q){
+  const stop=['a','an','the','set','play','call','open','turn','send','is','to','for','today','now','please','me','my','can','you','what','weather','navigate','search','find','news','music','alarm','timer','dial','phone'];
+  const words=q.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ');
+  const keep=words.filter(w=>w&&(w.length>2||/^\d+$/.test(w))&&!stop.includes(w));
+  return keep.length?keep.join(' '):'none';
+}
+
+let qCount=0,totalMs=0;
+
+function addMsg(text,role){
+  const area=document.getElementById('chat');
+  const d=document.createElement('div');d.className='msg';
+  const lb=document.createElement('div');lb.className='mlabel';lb.textContent=role==='user'?'You':'Assistant';
+  const bb=document.createElement('div');bb.className='mbubble '+(role==='user'?'u':'a');bb.textContent=text;
+  d.appendChild(lb);d.appendChild(bb);
+  area.appendChild(d);area.scrollTop=area.scrollHeight;
+}
+
+function updateNLP(q,intent,entity){
+  document.getElementById('ntags').innerHTML=
+    '<span class="ntag ni">intent: '+intent.toLowerCase()+'</span>'+
+    '<span class="ntag ne">entity: '+entity.replace(/[<>&]/g,'')+'</span>'+
+    '<span class="ntag nl">lang: en-US</span>';
+}
+
+function updateSuggs(prefix){
+  const matches=trie.search(prefix.toLowerCase().trimStart());
+  const el=document.getElementById('suggs');el.innerHTML='';
+  const list=matches.length?matches:cmds.slice(0,6);
+  list.forEach(s=>{
+    const sp=document.createElement('span');sp.className='sc'+(matches.length?' hit':'');
+    sp.textContent=s;sp.onclick=()=>fill(s);el.appendChild(sp);
+  });
+  drawTrie(prefix.toLowerCase().slice(0,2));
+}
+
+function send(){
+  const inp=document.getElementById('qinput');
+  const raw=inp.value.trim();if(!raw)return;
+  const t0=performance.now();
+  addMsg(raw,'user');
+  const intent=getIntent(raw);
+  const entity=getEntity(raw);
+  updateNLP(raw,intent,entity);
+  updateSuggs(raw);
+  let result='';
+  try{result=(ACTIONS[intent]||ACTIONS.UNKNOWN)((intent==='TIMER'||intent==='ALARM')?raw:(entity||raw));}
+  catch(e){result=ACTIONS.UNKNOWN(raw);}
+  const ms=Math.round(performance.now()-t0);
+  totalMs+=ms;qCount++;
+  document.getElementById('sq').textContent=qCount;
+  document.getElementById('sl').textContent=Math.round(totalMs/qCount)+'ms';
+  const ab=document.getElementById('actionBox');ab.textContent='Action taken: '+result;ab.classList.add('show');
+  setTimeout(()=>addMsg(result,'assistant'),250);
+  inp.value='';updateSuggs('');
+}
+
+function fill(t){document.getElementById('qinput').value=t;updateSuggs(t);document.getElementById('qinput').focus();}
+
+let listening=false,recog=null;
+if('webkitSpeechRecognition'in window||'SpeechRecognition'in window){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR();recog.continuous=false;recog.interimResults=true;recog.lang='en-US';
+  recog.onresult=(e)=>{
+    const t=Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('liveBox').textContent=t;
+    document.getElementById('qinput').value=t;
+    updateSuggs(t);
+    if(e.results[0].isFinal){send();stopListen();}
+  };
+  recog.onend=stopListen;recog.onerror=stopListen;
+}else{
+  document.getElementById('micStatus').textContent='USE CHROME';
+  document.getElementById('micStatus').style.borderColor='#ff4d6d';
+  document.getElementById('micStatus').style.color='#ff4d6d';
+}
+
+function toggleMic(){listening?stopListen():startListen();}
+function startListen(){
+  listening=true;
+  document.getElementById('micBtn').classList.add('active');
+  document.getElementById('micBtn').innerHTML='&#9209;';
+  document.getElementById('statusTxt').textContent='Listening... speak now!';
+  document.getElementById('statusTxt').classList.add('on');
+  document.querySelectorAll('.ring').forEach(r=>r.classList.add('lit'));
+  document.querySelectorAll('.wb').forEach(b=>b.classList.add('go'));
+  document.getElementById('liveBox').textContent='';
+  document.getElementById('micStatus').textContent='LISTENING';
+  if(recog)recog.start();
+}
+function stopListen(){
+  listening=false;
+  document.getElementById('micBtn').classList.remove('active');
+  document.getElementById('micBtn').innerHTML='&#127908;';
+  document.getElementById('statusTxt').textContent='Click the mic and SPEAK  —  or type below';
+  document.getElementById('statusTxt').classList.remove('on');
+  document.querySelectorAll('.ring').forEach(r=>r.classList.remove('lit'));
+  document.querySelectorAll('.wb').forEach(b=>b.classList.remove('go'));
+  document.getElementById('micStatus').textContent='MIC READY';
+  if(recog)try{recog.stop();}catch(e){}
+}
+
+document.getElementById('qinput').addEventListener('input',function(){
+  if(this.value)updateSuggs(this.value);
+  else{updateSuggs('');drawTrie();}
+});
+
+document.querySelectorAll('.lp').forEach(p=>{
+  p.onclick=()=>{
+    document.querySelectorAll('.lp').forEach(x=>x.classList.remove('on'));
+    p.classList.add('on');
+    if(recog){const map={English:'en-US',Tamil:'ta-IN',Hindi:'hi-IN',French:'fr-FR',Spanish:'es-ES'};recog.lang=map[p.textContent]||'en-US';}
+  };
+});
+
+updateSuggs('');
+</script>
+</body>
+</html>
